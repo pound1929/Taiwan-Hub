@@ -1,4 +1,5 @@
--- Run this in Supabase SQL Editor before the first production sync.
+-- Run this in the Supabase SQL Editor before the first production sync.
+-- Every statement is idempotent, so re-running it applies later additions safely.
 -- The Cloudflare Worker uses a server-only service-role key, so public access
 -- remains blocked by Row Level Security.
 create table if not exists public.sync_runs (
@@ -25,6 +26,17 @@ create table if not exists public.events (
   source_name text not null,
   source_url text not null
 );
+
+-- Sync bookkeeping. `last_seen_run` records the newest run that still observed a
+-- row, which is how a sync retires rows for one source without touching another
+-- source whose fetch failed. Existing rows backfill to 0, below every real run id.
+alter table public.events add column if not exists last_seen_run bigint not null default 0;
+alter table public.events add column if not exists first_seen_at timestamptz not null default now();
+alter table public.events add column if not exists updated_at timestamptz not null default now();
+
+-- Supports the per-source retire query and the default catalogue ordering.
+create index if not exists events_source_run_idx on public.events (source_name, last_seen_run);
+create index if not exists events_start_date_idx on public.events (start_date);
 
 alter table public.sync_runs enable row level security;
 alter table public.source_sync_results enable row level security;

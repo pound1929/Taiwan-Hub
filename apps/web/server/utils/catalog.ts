@@ -40,11 +40,16 @@ async function supabase<T>(config: SupabaseConfig, path: string, init: RequestIn
   if (!response.ok) {
     throw createError({ statusCode: 502, statusMessage: `Supabase request failed (${response.status}).` })
   }
-  return response.json() as Promise<T>
+  // DELETE and minimal-return writes answer 204 with no body.
+  const body = await response.text()
+  return (body ? JSON.parse(body) : undefined) as T
 }
 
 export async function loadCatalog(config: SupabaseConfig): Promise<CatalogResponse> {
-  const events = await supabase<EventRow[]>(config, 'events?select=*&order=start_date.asc,title.asc')
+  const events = await supabase<EventRow[]>(
+    config,
+    'events?select=id,title,start_date,end_date,performer,venue,ticket_status,source_name,source_url&order=start_date.asc,title.asc',
+  )
   const runs = await supabase<SyncRun[]>(config, 'sync_runs?select=id,completed_at&order=id.desc&limit=1')
   const latestRun = runs[0]
   if (!latestRun) return { events, source_results: [] }
@@ -128,36 +133,66 @@ function parseBusinessWeeklyTable(html: string): EventRow[] {
   }).filter((event) => event.title && event.start_date && event.venue)
 }
 
-async function collectSources() {
-  const events: EventRow[] = []
-  const sourceResults: SourceResult[] = []
+type CollectedSource = { name: string; events: EventRow[]; status: 'synced' | 'failed'; detail?: string }
+
+async function collectSources(): Promise<CollectedSource[]> {
+  const collected: CollectedSource[] = []
   for (const source of [
     { name: '臺北市文創徒步區', url: TAIPEI_ROUTE_URL, parse: parseTaipeiRoutes },
     { name: '商業周刊', url: BUSINESS_WEEKLY_URL, parse: parseBusinessWeeklyTable },
   ]) {
     try {
-      events.push(...source.parse(await fetchPage(source.url)))
-      sourceResults.push({ source_name: source.name, status: 'synced' })
+      const events = source.parse(await fetchPage(source.url))
+      // An empty result is treated as a parser failure rather than as "this source
+      // has no events", so a silent upstream redesign cannot wipe the last good rows.
+      if (!events.length) throw new Error('來源未回傳任何活動；已保留前一次的資料。')
+      collected.push({ name: source.name, events, status: 'synced' })
     } catch (error) {
-      sourceResults.push({ source_name: source.name, status: 'failed', detail: error instanceof Error ? error.message : '未知錯誤' })
+      collected.push({ name: source.name, events: [], status: 'failed', detail: error instanceof Error ? error.message : '未知錯誤' })
     }
   }
-  return { events, sourceResults }
+  return collected
+}
+
+async function writeSource(config: SupabaseConfig, source: CollectedSource, runID: number) {
+  // Upsert marks every row this source still publishes with the current run.
+  await supabase(config, 'events', {
+    method: 'POST',
+    headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify(source.events.map((event) => ({ ...event, last_seen_run: runID, updated_at: new Date().toISOString() }))),
+  })
+  // Whatever this source no longer publishes keeps an older run marker and is retired.
+  // Scoping the delete to one source is what stops a failing source from being emptied
+  // by a successful one.
+  await supabase(config, `events?source_name=eq.${encodeURIComponent(source.name)}&last_seen_run=lt.${runID}`, { method: 'DELETE' })
 }
 
 export async function syncCatalog(config: SupabaseConfig): Promise<CatalogResponse> {
-  const { events, sourceResults } = await collectSources()
+  const collected = await collectSources()
   const [run] = await supabase<SyncRun[]>(config, 'sync_runs', {
     method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ completed_at: new Date().toISOString() }),
   })
   if (!run) throw createError({ statusCode: 502, statusMessage: 'Supabase did not return a sync run.' })
 
-  if (events.length) {
-    await supabase(config, 'events?id=not.is.null', { method: 'DELETE' })
-    await supabase(config, 'events', { method: 'POST', body: JSON.stringify(events) })
+  const sourceResults: SourceResult[] = []
+  for (const source of collected) {
+    if (source.status === 'failed') {
+      sourceResults.push({ source_name: source.name, status: 'failed', detail: source.detail })
+      continue
+    }
+    try {
+      await writeSource(config, source, run.id)
+      sourceResults.push({ source_name: source.name, status: 'synced' })
+    } catch (error) {
+      // A write failure is reported as a source failure; the other sources still commit.
+      sourceResults.push({ source_name: source.name, status: 'failed', detail: error instanceof Error ? error.message : '寫入失敗' })
+    }
   }
+
   await supabase(config, 'source_sync_results', {
-    method: 'POST', body: JSON.stringify(sourceResults.map((result) => ({ ...result, run_id: run.id, detail: result.detail ?? '' }))),
+    method: 'POST',
+    headers: { prefer: 'return=minimal' },
+    body: JSON.stringify(sourceResults.map((result) => ({ ...result, run_id: run.id, detail: result.detail ?? '' }))),
   })
   return loadCatalog(config)
 }
