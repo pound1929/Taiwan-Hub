@@ -8,13 +8,15 @@
     "build:cloudflare": "nuxi build --preset=cloudflare_module",
     "deploy:cloudflare": "npx wrangler deploy --keep-vars --config .output/server/wrangler.json --name taiwan-hub",
     "preview": "nuxt preview",
-    "test": "nuxt typecheck"
+    "test": "nuxt typecheck && pnpm test:unit",
+    "test:unit": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "nuxt": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.4.1",
+    "tsx": "^4.0.0",
     "typescript": "^5.0.0",
     "vue-tsc": "^3.3.11"
   }

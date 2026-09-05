@@ -1,6 +1,6 @@
 import { loadCatalog } from '../utils/catalog'
-import { cloudflareEnv, supabaseRuntimeConfig } from '../utils/runtime'
+import { cloudflareEnv, serverRuntimeConfig } from '../utils/runtime'
 
 export default defineEventHandler((event) => {
-  return loadCatalog(supabaseRuntimeConfig(useRuntimeConfig(event), cloudflareEnv(event.context)))
+  return loadCatalog(serverRuntimeConfig(useRuntimeConfig(event), cloudflareEnv(event.context)))
 })
