@@ -11,6 +11,9 @@
 > §1.2 同步端點驗證、§1.3 逐來源 upsert、§1.4 錯誤訊息洩漏（statusMessage 部分）、
 > §1.7 CI、§3.1 開發用錯誤訊息、§3.2 中文斷行、§3.3 三態、§3.6 對比與 template 拆行。
 >
+> **新發現**：§1.7 原本寫「部署是人工執行」有誤，實際上 Cloudflare 會在每次 push 自動
+> build/deploy production —— 見該節的更正框。
+>
 > **仍未處理**：§1.1 文件與實作落差、§1.4 線上 Supabase 401、§1.5 日期欄位型別、
 > §1.6 死碼（`apps/api`、`apps/crawler`）、§1.8 全部待確認事項、§3.4 URL 篩選狀態、
 > §3.5 表格排序與分頁、§3.6 圖示與 CSS 拆檔、§3.7 視覺 token 收斂。
@@ -136,7 +139,13 @@ Supabase 回 401 表示 service-role key 無效或未正確注入 Worker。首�
 
 ### 1.7 部署與 CI/CD
 
-**事實**：repo 內沒有任何 `.github/workflows`、沒有 `wrangler.toml`（由 nitro preset 產生於 `.output/`）。部署方式是人工執行：
+> **更正（2026-09-05）**：下段原本寫「部署方式是人工執行」，**這是錯的**。開 PR 時才發現
+> repo 上掛著 Cloudflare Workers Builds 的 git 整合，每次 push 都會觸發 build，目標是
+> `taiwan-hub` 的 **production**。也就是說 **merge 到 main 會自動部署**。
+> 影響：任何需要先做的資料庫變更，必須在 **merge 之前** 完成，不是在手動部署之前。
+> 這個整合的設定在 Cloudflare dashboard，不在 repo 內，我無法讀取。
+
+**事實**：repo 內沒有任何 `.github/workflows`、沒有 `wrangler.toml`（由 nitro preset 產生於 `.output/`）。除了上述自動整合外，另有人工部署路徑：
 
 ```
 pnpm --filter @taiwan-hub/web build:cloudflare
