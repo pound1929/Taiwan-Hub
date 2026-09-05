@@ -38,7 +38,10 @@ async function supabase<T>(config: SupabaseConfig, path: string, init: RequestIn
     },
   })
   if (!response.ok) {
-    throw createError({ statusCode: 502, statusMessage: `Supabase request failed (${response.status}).` })
+    // The upstream status stays in the Worker log; the client gets a stable
+    // message rather than a readout of the backing service.
+    console.error('supabase request failed', { path, status: response.status })
+    throw createError({ statusCode: 502, statusMessage: 'Bad Gateway', message: '暫時無法取得活動資料。' })
   }
   // DELETE and minimal-return writes answer 204 with no body.
   const body = await response.text()
