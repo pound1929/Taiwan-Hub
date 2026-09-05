@@ -1,5 +1,5 @@
 import { syncCatalog } from '../utils/catalog'
 
-export default defineEventHandler(() => {
-  return syncCatalog(useRuntimeConfig())
+export default defineEventHandler((event) => {
+  return syncCatalog(useRuntimeConfig(event))
 })
