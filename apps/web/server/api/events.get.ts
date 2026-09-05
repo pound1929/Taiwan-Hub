@@ -1,3 +1,4 @@
-export default defineEventHandler(() =>
-  $fetch('http://127.0.0.1:8082/api/v1/events'),
-)
+export default defineEventHandler((event) => {
+  const { apiOrigin } = useRuntimeConfig(event)
+  return $fetch(`${apiOrigin}/api/v1/events`)
+})

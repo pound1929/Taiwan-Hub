@@ -1,6 +1,7 @@
-export default defineEventHandler(() =>
-  $fetch('http://127.0.0.1:8082/api/v1/admin/sync', {
+export default defineEventHandler((event) => {
+  const { apiOrigin, adminSyncToken } = useRuntimeConfig(event)
+  return $fetch(`${apiOrigin}/api/v1/admin/sync`, {
     method: 'POST',
-    headers: { 'x-local-admin': 'true' },
-  }),
-)
+    headers: adminSyncToken ? { authorization: `Bearer ${adminSyncToken}` } : { 'x-local-admin': 'true' },
+  })
+})
