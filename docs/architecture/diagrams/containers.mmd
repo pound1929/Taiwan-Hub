@@ -1,0 +1,11 @@
+flowchart LR
+  people[Visitors, users, staff] -->|HTTPS| web[Nuxt 4 web and PWA\npublic, admin, session boundary]
+  web -->|same-origin /api/v1| api[Go modular monolith\nREST, domain, ingestion]
+  web <-->|PKCE exchange| idp[Supabase Auth or replaceable IdP]
+  gha[GitHub Actions] -->|scheduled run| crawler[TypeScript crawler]
+  crawler -->|allowlisted fetch| sources[Event sources]
+  crawler -->|scoped token and idempotent batch| api
+  api -->|parameterized SQL| db[(PostgreSQL)]
+  api -->|cache-backed requests| cwa[Taiwan CWA]
+  api -->|server-side geocoding| maps[Maps and Places]
+  web -->|restricted browser key| maps

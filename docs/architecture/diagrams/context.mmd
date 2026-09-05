@@ -1,0 +1,9 @@
+flowchart LR
+  visitor[Visitor] -->|discover events| platform[Taiwan Lifestyle Platform]
+  member[Registered user] -->|save and personalize| platform
+  staff[Administrator or editor] -->|curate and operate| platform
+  scheduler[GitHub Actions scheduler] -->|starts ingestion| platform
+  platform -->|allowlisted fetches| sources[Event source websites and APIs]
+  platform -->|forecast requests| cwa[Taiwan CWA]
+  platform -->|maps and place resolution| maps[Google Maps and Places]
+  platform <-->|authentication only| idp[Identity provider]

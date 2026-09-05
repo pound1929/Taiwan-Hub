@@ -1,0 +1,19 @@
+flowchart LR
+  web[Nuxt web] --> router[Chi router and middleware]
+  crawler[Crawler submit client] --> router
+  router --> auth[Auth and RBAC]
+  router --> public[Public handlers]
+  router --> admin[Admin handlers]
+  router --> ingest[Ingestion handlers]
+  public --> event[Event service]
+  admin --> event
+  ingest --> raw[Raw ingestion service]
+  raw --> normalize[Canonical normalizer]
+  normalize --> dedupe[Duplicate matcher]
+  normalize --> venue[Venue resolver]
+  event --> repo[Postgres repositories]
+  dedupe --> repo
+  venue --> repo
+  weather[Weather service] --> repo
+  rec[Recommendation service] --> repo
+  repo --> db[(PostgreSQL)]

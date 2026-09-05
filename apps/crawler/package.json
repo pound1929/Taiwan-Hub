@@ -1,0 +1,13 @@
+{
+  "name": "@taiwan-hub/crawler",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "tsx src/cli.ts",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}

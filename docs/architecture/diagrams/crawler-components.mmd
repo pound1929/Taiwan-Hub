@@ -1,0 +1,10 @@
+flowchart LR
+  trigger[Scheduler or manual trigger] --> runtime[Core runtime\nrun lifecycle, checkpoints]
+  runtime --> adapter[Source adapter\nfetch and parse]
+  adapter --> fetch[Fetch strategy\nAPI, HTTP/HTML, Playwright]
+  fetch --> security[Host/redirect/payload guard]
+  security --> candidate[SourceCandidate v1]
+  candidate --> validate[Schema validation]
+  validate --> submit[Batch submitter\nretry and idempotency]
+  submit --> api[Internal ingestion API]
+  adapter --> fixtures[Saved fixtures and contract tests]

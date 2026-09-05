@@ -1,0 +1,13 @@
+{
+  "name": "taiwan-lifestyle-platform",
+  "private": true,
+  "packageManager": "pnpm@10.4.0",
+  "scripts": {
+    "dev": "pnpm --filter @taiwan-hub/web dev",
+    "dev:web": "pnpm --filter @taiwan-hub/web dev",
+    "dev:api": "cd apps/api && API_ADDR=127.0.0.1:8082 go run ./cmd/server",
+    "sync": "pnpm --filter @taiwan-hub/crawler sync",
+    "build": "pnpm --filter @taiwan-hub/web build",
+    "test": "pnpm --filter @taiwan-hub/web test"
+  }
+}
