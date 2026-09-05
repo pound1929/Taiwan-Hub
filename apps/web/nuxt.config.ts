@@ -2,16 +2,18 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-09-05',
   devtools: { enabled: true },
   css: ['~/assets/css/main.css'],
-  nitro: {
-    // Cloudflare Pages uses extension-less routes rather than /index.html paths.
-    prerender: { autoSubfolderIndex: false },
-  },
   runtimeConfig: {
-    // Server-only. Set NUXT_API_ORIGIN in Cloudflare Pages to the public Render API URL.
-    apiOrigin: process.env.NUXT_API_ORIGIN ?? 'http://127.0.0.1:8082',
-    adminSyncToken: process.env.NUXT_ADMIN_SYNC_TOKEN ?? '',
+    // Server-only Cloudflare Worker secrets. Never expose these as public config.
+    supabaseUrl: process.env.NUXT_SUPABASE_URL ?? '',
+    supabaseServiceRoleKey: process.env.NUXT_SUPABASE_SERVICE_ROLE_KEY ?? '',
     public: {
       apiBase: process.env.NUXT_PUBLIC_API_BASE ?? '/api/v1',
     },
+  },
+  nitro: {
+    prerender: { autoSubfolderIndex: false },
+    experimental: { tasks: true },
+    // Cloudflare Cron runs in UTC: 01:00 UTC is 09:00 in Taiwan (UTC+8).
+    scheduledTasks: { '0 1 * * *': ['sync'] },
   },
 })

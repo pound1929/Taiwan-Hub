@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -10,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"time"
 )
 
@@ -47,7 +45,10 @@ type catalog struct {
 }
 
 func main() {
-	address := listenAddress()
+	address := os.Getenv("API_ADDR")
+	if address == "" {
+		address = "127.0.0.1:8080"
+	}
 	store, err := openStore(os.Getenv("DATABASE_URL"))
 	if err != nil {
 		slog.Error("database initialization failed", "error", err)
@@ -75,16 +76,6 @@ func main() {
 	}
 }
 
-func listenAddress() string {
-	if address := os.Getenv("API_ADDR"); address != "" {
-		return address
-	}
-	if port := os.Getenv("PORT"); port != "" {
-		return "0.0.0.0:" + port
-	}
-	return "127.0.0.1:8080"
-}
-
 func healthHandler(writer http.ResponseWriter, _ *http.Request) {
 	writeJSON(writer, http.StatusOK, healthResponse{Status: "ok", Time: time.Now().UTC().Format(time.RFC3339)})
 }
@@ -103,8 +94,8 @@ func (catalog *catalog) eventsHandler(writer http.ResponseWriter, _ *http.Reques
 }
 
 func (catalog *catalog) syncHandler(writer http.ResponseWriter, request *http.Request) {
-	if !syncAuthorized(request) {
-		writeJSON(writer, http.StatusForbidden, map[string]string{"error": "admin authorization required"})
+	if request.Header.Get("X-Local-Admin") != "true" {
+		writeJSON(writer, http.StatusForbidden, map[string]string{"error": "local admin header required"})
 		return
 	}
 
@@ -126,15 +117,6 @@ func (catalog *catalog) syncHandler(writer http.ResponseWriter, request *http.Re
 		"last_synced_at": now,
 		"source_results": result.SourceResults,
 	})
-}
-
-func syncAuthorized(request *http.Request) bool {
-	expectedToken := os.Getenv("ADMIN_SYNC_TOKEN")
-	if expectedToken == "" {
-		return request.Header.Get("X-Local-Admin") == "true"
-	}
-	providedToken := strings.TrimPrefix(request.Header.Get("Authorization"), "Bearer ")
-	return subtle.ConstantTimeCompare([]byte(providedToken), []byte(expectedToken)) == 1
 }
 
 func runCrawler(parent context.Context) (crawlerResult, error) {

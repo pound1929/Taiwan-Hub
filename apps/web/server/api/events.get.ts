@@ -1,4 +1,5 @@
-export default defineEventHandler((event) => {
-  const { apiOrigin } = useRuntimeConfig(event)
-  return $fetch(`${apiOrigin}/api/v1/events`)
+import { loadCatalog } from '../utils/catalog'
+
+export default defineEventHandler(() => {
+  return loadCatalog(useRuntimeConfig())
 })

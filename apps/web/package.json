@@ -12,5 +12,10 @@
   },
   "dependencies": {
     "nuxt": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.4.1",
+    "typescript": "^5.0.0",
+    "vue-tsc": "^3.3.11"
   }
 }
