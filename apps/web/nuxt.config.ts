@@ -11,6 +11,9 @@ export default defineNuxtConfig({
     },
   },
   nitro: {
+    // Keep the runtime-variable names aligned with the Cloudflare Worker config.
+    // Nitro defaults to NITRO_, whereas Nuxt documents and this project use NUXT_.
+    envPrefix: 'NUXT_',
     prerender: { autoSubfolderIndex: false },
     experimental: { tasks: true },
     // Cloudflare Cron runs in UTC: 01:00 UTC is 09:00 in Taiwan (UTC+8).
