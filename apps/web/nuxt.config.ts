@@ -18,5 +18,16 @@ export default defineNuxtConfig({
     experimental: { tasks: true },
     // Cloudflare Cron runs in UTC: 01:00 UTC is 09:00 in Taiwan (UTC+8).
     scheduledTasks: { '0 1 * * *': ['sync'] },
+    cloudflare: {
+      // Always emit .output/server/wrangler.json so deploy:cloudflare works
+      // everywhere, not only when Nitro detects Cloudflare's build env.
+      deployConfig: true,
+      wrangler: {
+        name: 'taiwan-hub',
+        compatibility_flags: ['nodejs_compat'],
+        // Fires the 'sync' scheduled task (01:00 UTC = 09:00 Taiwan).
+        triggers: { crons: ['0 1 * * *'] },
+      },
+    },
   },
 })
