@@ -11,6 +11,9 @@ export default defineNuxtConfig({
     },
   },
   nitro: {
+    // This app only deploys to Cloudflare Workers, so make every build
+    // (nuxt build, build:cloudflare, CI defaults) emit the worker preset.
+    preset: 'cloudflare_module',
     // Keep the runtime-variable names aligned with the Cloudflare Worker config.
     // Nitro defaults to NITRO_, whereas Nuxt documents and this project use NUXT_.
     envPrefix: 'NUXT_',
